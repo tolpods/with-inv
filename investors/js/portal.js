@@ -190,6 +190,27 @@ function deckView(anchor) {
 }
 
 /* ---------------- investor portal (after the selection) ---------------- */
+function surveyBlock() {
+  const wrap = h('div', { class: 'survey-b', style: 'margin-top:26px' });
+  const draw = () => {
+    wrap.innerHTML = '';
+    if (me.survey) { wrap.append(h('p', { class: 'fine' }, '✓ Thank you for your feedback (survey saved ' + fmtDate(me.survey.at) + '). '), h('button', { class: 'btn ghost sm', onclick: () => form() }, 'Edit my answers')); return; }
+    wrap.append(h('button', { class: 'btn gold', onclick: () => form() }, 'Take a short survey (optional)'), h('p', { class: 'fine', style: 'margin-top:6px' }, 'About a minute. It helps us improve.'));
+  };
+  const form = () => {
+    const ans = { ...(me.survey?.answers || {}) }; wrap.innerHTML = '';
+    const f = h('div', { class: 'survey', style: 'text-align:left;max-width:560px;margin:0 auto' });
+    API.SURVEY_Q.forEach(q => {
+      f.append(h('label', { class: 'sv-l', style: 'display:block;margin:14px 0 6px;font-weight:600' }, q.label));
+      if (q.type === 'pick') { const row = h('div', { class: 'sv-row', style: 'display:flex;flex-wrap:wrap;gap:8px' }); q.opts.forEach(o => { const b = h('button', { type: 'button', class: 'btn ghost sm' + (ans[q.k] === o ? ' on' : ''), onclick: () => { ans[q.k] = o; $$('button', row).forEach(x => x.classList.toggle('on', x === b)); } }, o); row.append(b); }); f.append(row); }
+      else f.append(h('textarea', { class: 'inp', rows: 3, maxlength: 800, style: 'width:100%', oninput: e => { ans[q.k] = e.target.value; } }, ans[q.k] || ''));
+    });
+    const err = h('span', { class: 'fine', role: 'alert' });
+    f.append(h('div', { class: 'actions', style: 'margin-top:16px' }, h('button', { class: 'btn gold', onclick: () => { const r = API.recordSurvey(ans); if (!r.ok) { err.textContent = r.error; return; } me = API.investorMe(); toast('Thank you for your feedback'); draw(); } }, 'Submit survey'), h('button', { class: 'btn ghost', onclick: draw }, 'Not now'), err));
+    wrap.append(f);
+  };
+  draw(); return wrap;
+}
 function portalView() {
   if (me.safe) return doneView();
   const c = me.choice, who = me.profile.signerName || me.profile.legalName || me.name;
@@ -199,7 +220,8 @@ function portalView() {
     h('p', { style: 'font-size:18px' }, 'Hello ', h('b', {}, who), '. ', API.CHOICE_MSG[kind]),
     h('div', { class: 'recap' }, h('div', {}, h('i', {}, 'Your selection'), h('b', {}, c.label)), kind === 'opt' ? h('div', {}, h('i', {}, 'Amount'), h('b', {}, money(c.amount))) : null, kind === 'opt' ? h('div', {}, h('i', {}, 'Ownership'), h('b', {}, c.pct + '%')) : null, h('div', {}, h('i', {}, 'Recorded'), h('b', {}, fmtDate(c.at))), c.feedback ? h('div', {}, h('i', {}, 'Your note'), h('b', {}, c.feedback)) : null),
     h('p', { class: 'fine' }, 'A confirmation was sent to ', h('b', {}, me.email), '. Nothing is signed online; any SAFE contract is sent separately.'),
-    h('h3', { style: 'margin-top:32px' }, 'What happens next'), h('ol', { class: 'next' }, kind === 'opt' ? [h('li', {}, 'Someone from Tolpods emails you the SAFE contract.'), h('li', {}, 'You review and sign it with us. We confirm the funding details by email.'), h('li', {}, 'Your investment is effective once the contract is countersigned and funds are received.')] : kind === 'no' ? [h('li', {}, 'We will remove you from our list of potential investors.')] : [h('li', {}, 'Someone from Tolpods will be in touch.'), h('li', {}, 'We will follow up by email.')]),
+    surveyBlock(),
+    h('h3', { style: 'margin-top:32px' }, 'What happens next'), h('ol', { class: 'next' }, kind === 'opt' ? [h('li', {}, 'Someone from Tolpods emails you the SAFE contract.'), h('li', {}, 'You review and sign it with us. We confirm the funding details by email.'), h('li', {}, 'Your investment is effective once the contract is countersigned and funds are received.')] : kind === 'no' ? [h('li', {}, 'We will remove you from our list of potential investors.')] : [h('li', {}, 'Someone from Tolpods will be in touch' + (kind === 'next' ? ' in the next phase.' : '.')), h('li', {}, 'We will follow up by email.')]),
     h('div', { class: 'actions', style: 'justify-content:center;flex-wrap:wrap;margin-top:18px' }, h('button', { class: 'btn ghost', onclick: () => go('deck') }, '← Back to the presentation'), me.nda ? dl(me.nda.id, me.nda.pdf) : null),
     h('p', { class: 'fine' }, 'Questions? Use Help at the top, or ', h('button', { class: 'link', onclick: () => go('deck/questions') }, 'schedule a call'), '.'))), { step: 'invest' });
   window.scrollTo({ top: 0 });

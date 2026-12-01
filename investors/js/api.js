@@ -177,7 +177,7 @@ export function emailNdaCopy() {
   sendMail({ to: me.email, kind: 'nda', attachments: [{ name: me.nda.id + '.pdf', dataUrl: me.nda.pdf }], subject: 'Your signed Tolpods NDA (copy attached)', text: `Hello ${me.name},\n\nAs requested, here is another copy of your signed Tolpods Non-Disclosure Agreement.\n\n- Tolpods` }); return ok();
 }
 /* The final slide: the investor picks an option (or other / next stage / not interested). Nothing is signed online; we record it and follow up. */
-export const CHOICE_MSG = { opt: 'Thank you for investing. Someone from Tolpods will reach out to you via email with the SAFE contract.', other: 'Thank you for your interest. Someone from Tolpods will reach out to you soon.', next: 'Thank you for your interest. We will reach out to you in our next investment stage.', no: 'Thank you for your time. We will remove you from our list of potential investors.' };
+export const CHOICE_MSG = { opt: 'Thank you for investing. Someone from Tolpods will reach out to you via email with the SAFE contract.', other: 'Thank you for your interest. Someone from Tolpods will reach out to you soon.', next: 'Someone from Tolpods will be in touch in the next phase.', no: 'Thank you for your time. We will remove you from our list of potential investors.' };
 export function recordChoice({ key, kind, label, amount, pct, feedback }) {
   const me = needInvestor(); if (!me.nda) return fail('Please sign the NDA first.');
   if (!['opt', 'other', 'next', 'no'].includes(kind)) return fail('Unknown selection.');
@@ -187,6 +187,19 @@ export function recordChoice({ key, kind, label, amount, pct, feedback }) {
   sendMail({ to: me.email, kind: 'choice', subject: 'We received your selection: Tolpods', text: `Hello ${me.name},\n\n${CHOICE_MSG[kind]}\n\nYour selection: ${desc}${fb ? '\nYour note: ' + fb : ''}\n\n- Tolpods` });
   for (const a of adminEmails()) sendMail({ to: a, kind: 'admin-choice', subject: `Investor selection: ${me.profile.legalName || me.name} - ${desc}`, text: `${me.profile.legalName || me.name} (${me.email}) selected: ${desc}\n${fb ? 'Note: ' + fb + '\n' : ''}NDA signed: ${me.nda ? 'yes' : 'no'}` });
   audit(me.email, 'investor.choice', desc); return ok({ choice: me.choice });
+}
+export const SURVEY_Q = [
+  { k: 'impression', label: 'Overall, how did the presentation feel?', type: 'pick', opts: ['Excellent', 'Good', 'Okay', 'Needs work'] },
+  { k: 'interest', label: 'Which part interested you most?', type: 'pick', opts: ['The product', 'The cashflow', 'The returns', 'The capital plan', 'The market'] },
+  { k: 'clarity', label: 'Was anything unclear or missing?', type: 'text' },
+  { k: 'contact', label: 'How would you like us to follow up?', type: 'pick', opts: ['Email', 'Phone call', 'Video meeting', 'No follow-up needed'] }];
+export function recordSurvey(answers) {
+  const me = needInvestor(); if (!me.nda) return fail('Please sign the NDA first.');
+  const a = {}; for (const q of SURVEY_Q) { const v = String(answers?.[q.k] ?? '').slice(0, 800).trim(); if (v) a[q.k] = v; }
+  if (!Object.keys(a).length) return fail('Please answer at least one question.');
+  me.survey = { answers: a, at: Date.now() }; ev(me, 'survey', Object.keys(a).length + ' answers'); S.save();
+  for (const ad of adminEmails()) sendMail({ to: ad, kind: 'admin-survey', subject: `Investor survey: ${me.profile.legalName || me.name}`, text: SURVEY_Q.filter(q => a[q.k]).map(q => q.label + '\n  ' + a[q.k]).join('\n') });
+  audit(me.email, 'investor.survey', ''); return ok({ survey: me.survey });
 }
 export function saveDraft(draft) { try { const me = needInvestor(); me.draft = { ...(me.draft || {}), ...draft }; S.save(); } catch { } }
 

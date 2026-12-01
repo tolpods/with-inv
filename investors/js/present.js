@@ -4,7 +4,7 @@ import { DECK } from './deckdata.js';
 import { h, esc, money, compact, $, $$, modal } from './util.js';
 import { groupedBars, stackedBars, lineChart, legend, donut, donutLegend } from './charts.js';
 
-const PH = ['MVP', 'Phase I', 'Phase II', 'Phase III', 'Phase IV', 'IPO phase'];
+const PH = ['MVP', 'Phase I', 'Phase II', 'Phase III', 'Phase IV', 'Phase V: IPO'];
 const COL = { green: '#6f9163', oak: '#c79a63', gold: '#e0b55a', sage: '#a9bd9b', clay: '#c98f66', stone: '#8d927f', cream: '#efe6d0', sky: '#7fa7b3' };
 const SRC = {
   tsa: ['TSA single-day record (KSL)', 'https://www.ksl.com/article/51412679'],
@@ -15,7 +15,7 @@ const SRC = {
   tsa25: ['TSA 2025 total, 906M+ screened (AAA)', 'https://magazine.northeast.aaa.com/daily/newsroom/air-travel-was-up-in-2025-but-growth-slowed-patterns-shifted/'],
   model: ['Tolpods financial model (investor deck)']
 };
-export const CHAPTERS = [['overview', 'Welcome'], ['market', 'Market'], ['product', 'Product'], ['cashflow', 'Cash flow'], ['roi', 'Returns'], ['capital', 'Capital'], ['options', 'Investment options'], ['questions', 'Talk to us'], ['appendix', 'Appendix']];
+export const CHAPTERS = [['overview', 'Welcome'], ['market', 'Market'], ['product', 'Product'], ['cashflow', 'Cashflow'], ['roi', 'Returns'], ['capital', 'Capital'], ['options', 'Investment options'], ['questions', 'Talk to us'], ['appendix', 'Appendix']];
 
 /* Scheduling cards. Older saved settings used a CEO/CTO shape; map those to the two generic topics. */
 export function scheduling(settings) {
@@ -45,22 +45,29 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
   const IPO = PH.length - 1;
 
   /* ---- Welcome */
-  add({ id: 'welcome', ch: 'overview', th: 'night', cls: 'cover', title: 'Welcome aboard', html: `
+  add({ id: 'welcome', ch: 'overview', th: 'night', cls: 'cover', title: '', html: `
     <div class="radar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     ${tag('Investors by invitation only', 'gold')}
     <h1 class="mega">Tolpods<span class="serif">Our focus is on the people.</span></h1>
     <p class="lede big-l" data-b="1">Welcome aboard, please set aside <b>30 mins</b> for this presentation.</p>
     <div class="cover-chips" data-b="2"><span>Private space</span><span>In the middle of the airport</span><span>Technology + hospitality</span></div>
-    <div class="cue" data-b="3">Press <kbd>→</kbd> or swipe to begin</div>` });
+    <div class="cue" data-b="3">Press <kbd>→</kbd> or swipe to begin<small class="cue-s">Use <b>Save &amp; exit</b> (top right) any time. We keep your place for next time.</small></div>` });
 
-  add({ id: 'aboard', ch: 'overview', th: 'night', title: 'Welcome aboard', html: `
-    ${tag('Welcome', 'gold')}<h2>Welcome aboard, <span class="serif">${esc(name)}</span></h2>
-    <p class="lede" data-b="1">Set aside about <b>30 minutes</b> to fly the whole plan: the product, the cash flow, the returns, the capital and your options. You can always come back to where you left off. Use <kbd>→</kbd> to move through it.</p>
+  add({ id: 'aboard', ch: 'overview', th: 'night', title: 'Thank you for joining us', html: `
+    ${tag('Welcome', 'gold')}<h2>Thank you for joining us, <span class="serif">${esc(name)}</span></h2>
+    <p class="lede" data-b="1">Set aside about <b>30 minutes</b> to fly the whole plan: the product, the cashflow, the returns, the capital and your investment options. You can always come back to where you left off. Use <kbd>→</kbd> to move through it.</p>
     <div class="trio" data-b="2">
       <div><i>01</i><h3>A private luxury space</h3><p>A fully private, luxury space/experience in the middle of the busy airport.</p></div>
       <div><i>02</i><h3>All across the airport</h3><p>Tolpods at different locations throughout the airport.</p></div>
       <div><i>03</i><h3>Technology meets hospitality</h3><p>Cutting-edge technology, AI and premium hospitality in a private, secure, comfortable space.</p></div>
-    </div>` });
+    </div>
+    <button type="button" class="cap-tg" id="cap-tg" aria-pressed="true" title="Show or hide captions for the voiceover"><i></i><span>Voiceover captions: <b id="cap-st">On</b></span></button>`,
+    init(el) {
+      const KEY = 'tp_captions', get = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } };
+      const apply = on => { document.body.classList.toggle('caps-on', on); const b = $('#cap-tg', el); if (b) { b.setAttribute('aria-pressed', String(on)); $('#cap-st', el).textContent = on ? 'On' : 'Off'; } document.dispatchEvent(new CustomEvent('tp-captions', { detail: { on } })); };
+      apply(get());
+      $('#cap-tg', el).addEventListener('click', () => { const on = !document.body.classList.contains('caps-on'); try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { } apply(on); });
+    } });
 
   /* ---- Agenda */
   const rows = [['Product details', 'overview'], ['Cashflow projections', 'route'], ['Return on investment', 'roi'], ['Capital requirements', 'capital'], ['Investment options', 'options']];
@@ -73,7 +80,7 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
   /* ---- Overview: where Tolpods sit */
   const pods = n => Array.from({ length: n }, () => '<u></u>').join('');
   add({ id: 'overview', ch: 'overview', th: 'paper', title: 'What Tolpods are', html: `
-    ${tag('Tolpods: overview')}<h2>A private space in the <span class="serif">middle of the airport</span></h2>
+    ${tag('Tolpods: overview', 'big')}<h2>A private space in the <span class="serif">middle of the airport</span></h2>
     <div class="airmap" aria-label="Airport map: Tolpods before and beyond security">
       <svg viewBox="0 0 1000 330" role="img">
         <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb27f"/><stop offset="1" stop-color="#4a6a41"/></linearGradient>
@@ -168,7 +175,7 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
     <div class="panel dk" data-b="2"><h4>Expenditure and profit <small class="hint-b">per month</small></h4>${stbl(head('Expenditure'), [
       { c: ['1 cluster monthly expenditure*', ...E.cluster.map(money)] }, { c: ['Corporate monthly expenditure', ...E.corporate.map(money)] }, { cls: 'sum', c: ['Total monthly expenditure', ...E.total.map(x => nb(money(x)))] },
       { cls: 'good', c: ['Monthly profit', ...D.profit.map(x => nb(money(x)))] }])}
-      <p class="fine light">*Monthly expenditure decreases 5% per phase due to economies of scale and technological developments.</p></div>` });
+      <p class="fine light">*Monthly expenses decrease by 1% per phase due to economies of scale &amp; other technological developments.</p></div>` });
 
   /* ---- One cluster, one month: tables */
   const ex = Object.fromEntries(D.mvpExpenses.filter(r => r[1]).map(r => [r[0].replace(/\*+$/, '').trim(), dollars(r[1])]));
@@ -176,7 +183,7 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
   const expRows = [['Airport rent (35% of gross revenue)', ex['Rent']], ['People (3 full-time, 4 part-time, payroll)', sum('Salaries - Full Time Employees', 'Salaries - Part time Employees', 'Payroll & Related Expenses')], ['Marketing & advertising', ex['Marketing & Advertising']], ['Office & equipment', sum('Equipment Rental', 'Office Space', 'Office Expenses')], ['Maintenance, tech, insurance, other', sum('Tolpods Maintenance', 'Other Tolpods Misc. Expenses', 'Technology Costs', 'Insurance & Other Fees', 'Misc. & Unexpected Expenses', 'Travel')]];
   const usd2 = v => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   add({ id: 'cluster', ch: 'cashflow', th: 'paper', title: 'One cluster, monthly data', html: `
-    ${tag('Cash flow: the MVP')}<h2>One cluster. Ten Tolpods. <span class="serif">Monthly data.</span></h2>
+    ${tag('Cashflow: the MVP')}<h2>One cluster. Ten Tolpods. <span class="serif">Monthly data.</span></h2>
     <div class="duo tight">
       <div class="panel" data-b="1"><h4>Minimum Viable Product: Revenues <small class="hint-b">MVP monthly cashflow · 1 cluster has 10 Tolpods</small></h4>${stbl(['Revenues', 'Per month'], [{ cls: 'hi', c: ['1 cluster at 75% capacity', usd2(R.cluster75[0])] }, { c: ['Elite membership fees*', usd2(R.elite[0])] }, { c: ['Other sales items', usd2(R.other[0])] }, { c: ['Cleaning fees (from $50 to $150 an incident)**', usd2(R.cleaning[0])] }, { cls: 'sum', c: ['Total revenues at 75% capacity', nb(usd2(R.total[0]))] }])}
         <ul class="foot"><li>*Elite membership is 5 members per day per cluster averaging $4.58 per month</li><li>**1 cleaning on average per day at $75 average</li></ul></div>
@@ -189,10 +196,10 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
   const dayBar = (a, col) => { const t = a.reduce((x, y) => x + y, 0); return `<div class="dbar">${a.map((v, i) => `<i style="flex:${v};background:${shade(col, [1.12, 1, .84][i])};color:${col === COL.gold ? '#2a2108' : '#fff'}" title="${RT[i][0]}: $${v.toFixed(2)}"><span>$${v.toFixed(0)}</span></i>`).join('')}</div><small>$${t.toFixed(2)} a day</small>`; };
   add({ id: 'pricing', ch: 'cashflow', th: 'night', title: 'MVP’s revenues', cls: 'lg', src: ['model'], html: `
     ${tag('MVP’s revenues', 'gold')}<h2>How one cluster reaches <span class="serif hi-n">${money(Math.round(R.cluster75[0]))}</span></h2>
-    <div class="rates" data-b="1">${RT.map(r => `<div class="rate"><i>${r[0]}</i><small>${r[1]}</small><div><span>Regular</span><b>$${r[2]}</b></div><div><span>Premier</span><b class="gold">$${r[3]}</b></div><em>per hour</em></div>`).join('')}</div>
-    <div class="panel dk" data-b="2"><h4>One Tolpods, one full day <small>6 h long-term · 12 h short-term · 5 h one-hour rate (1 h for cleaning)</small></h4><div class="days"><div><span>Regular member</span>${dayBar(day.reg, COL.green)}</div><div><span>Premier member</span>${dayBar(day.pre, COL.gold)}</div></div></div>
-    <div class="chain" data-b="3"><div><i>Average at 75% capacity</i><b>$339.58</b><small>per Tolpods, per day</small></div><span>×10</span><div><i>One cluster</i><b>$3,395.78</b><small>per day</small></div><span>×30</span><div class="end"><i>One cluster</i><b>${money(R.cluster75[0])}</b><small>per month</small></div></div>
-    <p class="fine light" data-b="3">Regular members are free; Premier members pay a membership and get lower rates. We assume about half of customers are each. Short-term rates apply about half of the day.</p>` });
+    <div class="rates">${RT.map(r => `<div class="rate"><i>${r[0]}</i><small>${r[1]}</small><div><span>Regular</span><b>$${r[2]}</b></div><div><span>Premier</span><b class="gold">$${r[3]}</b></div><em>per hour</em></div>`).join('')}</div>
+    <div class="panel dk"><h4>One Tolpods, one full day <small>6 h long-term · 12 h short-term · 5 h one-hour rate (1 h for cleaning)</small></h4><div class="days"><div><span>Regular member</span>${dayBar(day.reg, COL.green)}</div><div><span>Premier member</span>${dayBar(day.pre, COL.gold)}</div></div></div>
+    <div class="chain"><div><i>Average at 75% capacity</i><b>$339.58</b><small>per Tolpods, per day</small></div><span>×10</span><div><i>One cluster</i><b>$3,395.78</b><small>per day</small></div><span>×30</span><div class="end"><i>One cluster</i><b>${money(R.cluster75[0])}</b><small>per month</small></div></div>
+    <p class="fine light">Regular members are free; Premier members pay a membership and get lower rates. We assume about half of customers are each. Short-term rates apply about half of the day.</p>` });
 
   /* ---- Occupancy simulator */
   const FULL = dollars(D.mvpRevenue[0][1]), FIXREV = R.elite[0] + R.other[0] + R.cleaning[0], RENT = .35, FIXC = E.cluster[0] - ex['Rent'] + E.corporate[0];
@@ -234,25 +241,25 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
   add({ id: 'mvp-detail', ch: 'cashflow', th: 'paper', title: 'Tolpods expenditure in detail', src: ['model'], html: `
     ${tag('Tolpods monthly expenditure at launch of MVP')}<h2>Where the ${money(E.cluster[0])} <span class="serif">goes</span></h2>
     <div class="tri">
-      <div class="panel" data-b="1"><h4>Share of spend</h4><div class="dn-col">${donut({ data: detPie, size: 210, thick: 34, center: compact(E.cluster[0]), sub: 'per month' })}${donutLegend(detPie, E.cluster[0], money)}</div></div>
-      <div class="panel" data-b="1">${stbl(['Expenditure line', 'Per month'], detRows)}</div>
-      <div class="panel notes2" data-b="2"><h4>Notes</h4><ul>${noteMain.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h5>Marketing &amp; advertising</h5><ul>${noteMk.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="panel"><h4>Share of spend</h4><div class="dn-col">${donut({ data: detPie, size: 210, thick: 34, center: compact(E.cluster[0]), sub: 'per month' })}${donutLegend(detPie, E.cluster[0], money)}</div></div>
+      <div class="panel">${stbl(['Expenditure line', 'Per month'], detRows)}</div>
+      <div class="panel notes2"><h4>Notes</h4><ul>${noteMain.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h5>Marketing &amp; advertising</h5><ul>${noteMk.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
     </div>` });
 
-  /* ---- Cash flow by phase (big chart) */
+  /* ---- Cashflow by phase (big chart) */
   const cashTbl = table(['Monthly, at 75% capacity', ...PH], [
     { c: ['Tolpods rentals (75%)', ...R.cluster75.map(money)] }, { c: ['Elite membership fees', ...R.elite.map(money)] }, { c: ['Other sales items', ...R.other.map(money)] }, { c: ['Cleaning fees', ...R.cleaning.map(money)] },
     { cls: 'sum', c: ['Total revenue', ...R.total.map(money)] }, { c: ['Cluster expenditure*', ...E.cluster.map(money)] }, { c: ['Corporate expenditure', ...E.corporate.map(money)] }, { cls: 'sum', c: ['Total expenditure', ...E.total.map(money)] }, { cls: 'good', c: ['Monthly profit', ...D.profit.map(money)] }]);
-  add({ id: 'cashflow', ch: 'appendix', app: true, th: 'paper', title: 'Cash flow by phase', src: ['model'], html: `
-    ${tag('Cash flow projections')}<h2>Revenue outruns cost <span class="serif">at every phase</span></h2>
+  add({ id: 'cashflow', ch: 'appendix', app: true, th: 'paper', title: 'Cashflow by phase', src: ['model'], html: `
+    ${tag('Cashflow projections')}<h2>Revenue outruns cost <span class="serif">at every phase</span></h2>
     <div class="panel xl" data-b="1">${legend([{ name: 'Monthly revenue (75% rented)', color: COL.green }, { name: 'Monthly expenditure', color: COL.oak }])}${groupedBars({ labels: PH, series: [{ name: 'Revenue', color: COL.green, values: R.total }, { name: 'Expenditure', color: COL.oak, values: E.total }], H: 370 })}</div>
     <div class="pills" data-b="2">${D.profit.map((v, i) => `<div><i>${PH[i]}</i><b>${compact(v)}</b><span>profit / month</span></div>`).join('')}</div>
-    <p class="fine" data-b="2">Revenue is modeled conservatively. *Monthly expenditure decreases 5% per phase from economies of scale and technology. <button class="lnk" data-sheet="cash">Full table</button></p>`, sheets: { cash: ['Monthly cash flow projections', cashTbl] } });
+    <p class="fine" data-b="2">Revenue is modeled conservatively. *Monthly expenses decrease by 1% per phase from economies of scale and technology. <button class="lnk" data-sheet="cash">Full table</button></p>`, sheets: { cash: ['Monthly cash flow projections', cashTbl] } });
 
   /* ---- Return on investment (table, like the deck) */
   const roiHead = ['Return on investment', ...PH.map((p, i) => `${p}<br>${clu(D.phases[i].clusters)}`)];
-  const roiTbl = stbl(roiHead, [{ c: ['Revenue', ...R.total.map(money)] }, { c: ['Expenditure', ...E.total.map(money)] }, { cls: 'good', c: ['Gross profit', ...D.profit.map(money)] }, { cls: 'sum', c: [`Company value (${ROI.mult[0]}×–${ROI.mult[5]}× revenue)*`, ...ROI.value.map(x => nb(money(x)))] }, { cls: 'stk-row', c: ['Value of 1% stake (about $50k)', ...ROI.s1.map(money)] }, { cls: 'stk-row', c: ['Value of 5% stake (about $200k)', ...ROI.s5.map(money)] }, { cls: 'stk-row', c: ['Value of 20% stake (about $600k)', ...ROI.s20.map(money)] }, { cls: 'good', c: ['Approximate ROI (1% stake)', ...ROI.pct.map(v => nb(v.toLocaleString('en-US') + '%'))] }]);
-  const stakeCard = (lab, amt, arr) => `<div class="stk"><i>${lab} stake <small>about ${amt}</small></i><div><span>Phase III</span><b>${compact(arr[3])}</b></div><div><span>IPO phase</span><b class="gold">${compact(arr[5])}</b></div></div>`;
+  const roiTbl = stbl(roiHead, [{ c: ['Revenue', ...R.total.map(money)] }, { c: ['Expenditure', ...E.total.map(money)] }, { cls: 'good', c: ['Gross profit', ...D.profit.map(money)] }, { cls: 'sum', c: [`Company value (${ROI.mult[0]}×–${ROI.mult[5]}× revenue)*`, ...ROI.value.map(x => nb(money(x)))] }, { cls: 'stk-row', c: ['Value of 1% stake (about $50k)', ...ROI.s1.map(money)] }, { cls: 'stk-row', c: ['Value of 5% stake (about $200k)', ...ROI.s5.map(money)] }, { cls: 'stk-row', c: ['Value of 20% stake (about $600k)', ...ROI.s20.map(money)] }, { cls: 'good', c: ['Approximate ROI (1% stake)', ...ROI.pct.map(v => nb((v < 0 ? '<span class="neg">' : '<span>') + v.toLocaleString('en-US') + '%</span>'))] }]);
+  const stakeCard = (lab, amt, arr) => `<div class="stk"><i>${lab} stake <small>about ${amt}</small></i><div><span>Phase III</span><b>${compact(arr[3])}</b></div><div><span>Phase V: IPO</span><b class="gold">${compact(arr[5])}</b></div></div>`;
   add({ id: 'roi', ch: 'roi', th: 'night', title: 'Return on investment', src: ['model'], html: `
     ${tag('Return on investment', 'gold')}<h2>What the company could <span class="serif">be worth</span></h2>
     <div class="panel xl dk" data-b="1">${roiTbl}</div>
@@ -260,7 +267,7 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
   add({ id: 'roi-more', ch: 'appendix', app: true, th: 'night', title: 'Company value and stakes', src: ['model'], html: `
     ${tag('Return on investment: more', 'gold')}<h2>Company value and <span class="serif">your stake</span></h2>
     <div class="panel xl dk" data-b="1"><h4>Company value, price-to-sales model <small>revenue multiple rises 1× per phase, from ${ROI.mult[0]}× to ${ROI.mult[5]}×</small></h4>${lineChart({ labels: PH, series: [{ name: 'Company value', color: COL.gold, values: ROI.value }], notes: ROI.mult.map(m => m + '× revenue'), H: 340 })}</div>
-    <div class="stks" data-b="2">${stakeCard('1%', '$50k', ROI.s1)}${stakeCard('5%', '$200k', ROI.s5)}${stakeCard('20%', '$600k', ROI.s20)}<div class="stk roi"><i>Approximate ROI, 1% stake</i><div><span>Phase III</span><b>+${Math.round(ROI.pct[3]).toLocaleString('en-US')}%</b></div><div><span>IPO phase</span><b class="gold">+${Math.round(ROI.pct[5]).toLocaleString('en-US')}%</b></div></div></div>` });
+    <div class="stks" data-b="2">${stakeCard('1%', '$50k', ROI.s1)}${stakeCard('5%', '$200k', ROI.s5)}${stakeCard('20%', '$600k', ROI.s20)}<div class="stk roi"><i>Approximate ROI, 1% stake</i><div><span>Phase III</span><b>+${Math.round(ROI.pct[3]).toLocaleString('en-US')}%</b></div><div><span>Phase V: IPO</span><b class="gold">+${Math.round(ROI.pct[5]).toLocaleString('en-US')}%</b></div></div></div>` });
 
   /* ---- Stake simulator */
   const flat = [[50000, 1], [200000, 5], [600000, 20]].map(([amt, pct]) => ({ amt, pct }));
@@ -268,7 +275,7 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
     ${tag('Try it yourself')}<h2>What would <span class="serif">your investment</span> be worth?</h2>
     <div class="sim light xl" data-b="1">
       <div class="sim-ctl"><label for="stk">Pick an investment</label><select id="stk" class="inp">${flat.map((f, i) => `<option value="${i}">${money(f.amt)} for ${f.pct}%</option>`).join('')}</select></div>
-      <div class="sim-grid"><div class="sim-k"><i>You invest</i><b id="k-in"></b></div><div class="sim-k"><i>Your investment buys</i><b id="k-pct"></b></div><div class="sim-k key"><i>Value at Phase III</i><b id="k-p3"></b></div><div class="sim-k"><i>Value at IPO phase</i><b id="k-p5"></b></div></div>
+      <div class="sim-grid"><div class="sim-k"><i>You invest</i><b id="k-in"></b></div><div class="sim-k"><i>Your investment buys</i><b id="k-pct"></b></div><div class="sim-k key"><i>Value at Phase III</i><b id="k-p3"></b></div><div class="sim-k"><i>Value at Phase V: IPO</i><b id="k-p5"></b></div></div>
       <div id="stk-chart"></div>
     </div>
     <p class="fine fine-xl" data-b="2">Value = your % × modeled company value (${ROI.mult[0]}×–${ROI.mult[5]}× revenue). Before dilution from later rounds and before the SAFE converts, so actual outcomes will differ. Illustrative, not a forecast or guarantee.</p>`,
@@ -282,28 +289,28 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
 
   /* ---- Capital: where the money goes */
   const STAR = ['#c79a63', '#4f8a3c', '#c8643c', '#3f7fb3', '#8b5cf6', '#c23b5c', '#6b7280'];
-  const cap = [['Product development', C['Product Development'], COL.cream, 1], ['Product purchase', C['Product Purchase'], COL.green, 2], ['Inventory purchase', C['Inventory'], COL.oak, 3], ['Other equipment', C['Other Equipment'], COL.sage, 4], ['Lease & other deposits', C['Lease'], COL.gold, 5], ['Loan servicing', C['Loan Servicing'], COL.stone, 7], ['Miscellaneous', C['Miscellaneous'], COL.clay, 6]];
-  const stars = n => `<span class="stars" style="color:${STAR[n - 1]}">${n === 7 ? '†' : '*'.repeat(n)}</span>`;
-  const capNote = ['One-time cost for product development', 'First cluster at $50,000 per Tolpods, 10% cheaper thereafter', 'Inventory purchase at $2,000 per Tolpods, on average', 'Other equipment: vehicles for transport; warehouse', 'Leases include office space and other, $20k per airport', 'Miscellaneous includes all human resources costs', 'Loan servicing: until revenues are generated; $10k per cluster after'];
+  const cap = [['Product development', C['Product Development'], COL.cream, 1], ['Product purchase', C['Product Purchase'], COL.green, 2], ['Inventory purchase', C['Inventory'], COL.oak, 3], ['Other equipment', C['Other Equipment'], COL.sage, 4], ['Lease & other deposits', C['Lease'], COL.gold, 5], ['Loan servicing', C['Loan Servicing'], COL.stone, 0], ['Miscellaneous', C['Miscellaneous'], COL.clay, 6]];
+  const stars = n => !n ? '' : `<span class="stars" style="color:${STAR[n - 1]}">${'*'.repeat(n)}</span>`;
+  const capNote = ['One-time cost for product development', 'First cluster at $50,000 per Tolpods, 10% cheaper thereafter', 'Inventory purchase at $2,000 per Tolpods, on average', 'Other equipment: vehicles for transport; warehouse', 'Leases include office space and other, $20k per airport', 'Miscellaneous: includes all other costs'];
   const capHead = ['Capital requirement', ...PH.map((p, i) => `${p}<br><small class="mo">Month ${D.capMonths[i]}</small>`)];
-  const capTbl = stbl(capHead, [...cap.map(c => ({ c: [c[0] + stars(c[3]), ...c[1].map(money)] })), { cls: 'sum', c: ['Total capital requirement', ...C['Total Capital'].map(x => nb(money(x)))] }, { c: ['Projected gross profits', ...C['Projected Gross'].map(money)] }, { cls: 'sum', c: ['Net capital requirement', ...C['Net Capital'].map(money)] }, { cls: 'good divs', c: ['Potential dividends', ...C['Potential'].map(x => nb(money(x)))] }]);
+  const capTbl = stbl(capHead, [...cap.map(c => ({ c: [c[0] + stars(c[3]), ...c[1].map(money)] })), { cls: 'sum', c: ['Total capital requirement', ...C['Total Capital'].map(money)] }, { c: ['Projected gross profits', ...C['Projected Gross'].map(money)] }, { cls: 'sum', c: ['Net capital requirement', ...C['Net Capital'].map(x => nb(money(x)))] }, { cls: 'good divs', c: ['Potential dividends', ...C['Potential'].map(x => nb(money(x)))] }]);
   const capPies = [0, 3, 5].map(i => `<div class="cp"><b>${PH[i]}</b>${donut({ data: cap.map(c => ({ name: c[0], value: c[1][i], color: c[2] })), size: 190, thick: 30, center: compact(C['Total Capital'][i]), sub: 'total', fmt: compact })}</div>`).join('');
   add({ id: 'capital', ch: 'capital', th: 'paper', cls: 'wide', title: 'Investment Dollars Needed', html: `
     ${tag('Capital requirements')}<h2>Investment <span class="serif">Dollars Needed</span></h2>
     <div class="cap-grid" data-b="1">
       <div class="panel xl"><h4>Capital requirement projections</h4>${capTbl}</div>
       <aside class="panel xl stn"><h4>What the stars mean</h4>
-        <ol class="stnotes">${cap.slice().sort((a, b) => a[3] - b[3]).map(c => { const t = capNote[c[3] === 7 ? 6 : c[3] - 1].replace(/^[^:]+: /, ''); return `<li>${stars(c[3])}<span><b>${esc(c[0])}</b>${esc(t.charAt(0).toUpperCase() + t.slice(1))}</span></li>`; }).join('')}</ol></aside>
+        <ol class="stnotes">${cap.filter(c => c[3] > 0).sort((a, b) => a[3] - b[3]).map(c => { const t = capNote[c[3] - 1].replace(/^[^:]+: /, ''); return `<li>${stars(c[3])}<span><b>${esc(c[0])}</b>${esc(t.charAt(0).toUpperCase() + t.slice(1))}</span></li>`; }).join('')}</ol></aside>
     </div>
     <div class="panel xl" data-b="2"><h4>What each phase pays for</h4>${legend(cap.map(c => ({ name: c[0], color: c[2] })))}<div class="pie-row"><div class="cps">${capPies}</div><p class="pie-note">The largest line is the Tolpods themselves: the first cluster at $50,000 per Tolpods, 10% cheaper with every new phase as orders grow. Inventory averages $2,000 per Tolpods.</p></div></div>` });
 
   /* ---- Funding: flywheel + sources */
-  const src2 = [['MVP', 'Founders, seed investors and debt capital'], ['Phase I', 'Founders and debt capital'], ['Phase II', 'Venture capital firm and debt capital'], ['Phase III', 'Debt capital'], ['Phase IV', 'Profits from operation']];
+  const src2 = [['MVP', 'Founders, seed investors and debt capital'], ['Phase I', 'Founders and debt capital'], ['Phase II', 'Venture capital firm and debt capital'], ['Phase III', 'Debt capital'], ['Phase IV and V', 'Profits from operation']];
   add({ id: 'funding', ch: 'capital', th: 'night', title: 'How it gets funded', src: ['model'], html: `
     ${tag('Capital: how we fund it', 'gold')}<h2>Profits start <span class="serif">funding the plan</span></h2>
-    <div class="panel xl dk" data-b="1">${legend([{ name: 'Capital needed', color: COL.oak }, { name: 'Projected gross profits', color: COL.green }, { name: 'Net capital needed', color: COL.gold }])}${lineChart({ labels: PH, series: [{ name: 'Capital needed', color: COL.oak, values: C['Total Capital'] }, { name: 'Gross profits', color: COL.green, values: C['Projected Gross'] }, { name: 'Net capital', color: COL.gold, values: C['Net Capital'] }], H: 320 })}</div>
-    <div data-b="2"><h3 class="sub-h">Potential Funding Sources</h3><div class="srcs five">${src2.map((x, i) => `<div><i>${x[0]}</i><b>${x[1]}</b></div>`).join('')}</div></div>
-    <div class="pair" data-b="3"><div><b>${compact(C['Potential'][4])}</b><span>potential dividends in Phase IV</span></div><div><b>${compact(C['Potential'][5])}</b><span>potential dividends in the IPO phase</span></div></div>` });
+    <div class="panel xl dk">${legend([{ name: 'Capital needed', color: COL.oak }, { name: 'Projected gross profits', color: COL.green }, { name: 'Net capital needed', color: COL.gold }])}${lineChart({ labels: PH, series: [{ name: 'Capital needed', color: COL.oak, values: C['Total Capital'] }, { name: 'Gross profits', color: COL.green, values: C['Projected Gross'] }, { name: 'Net capital', color: COL.gold, values: C['Net Capital'] }], H: 230 })}</div>
+    <div><h3 class="sub-h">Potential Funding Sources</h3><div class="srcs five">${src2.map((x, i) => `<div><i>${x[0]}</i><b>${x[1]}</b></div>`).join('')}</div></div>
+    <div class="pair"><div><b>${compact(C['Potential'][4])}</b><span>potential dividends in Phase IV</span></div><div><b>${compact(C['Potential'][5])}</b><span>potential dividends in Phase V: IPO</span></div></div>` });
 
   /* ---- Options (seed only) */
   const stageNames = Object.keys(D.options);
@@ -317,7 +324,7 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
         $('#opt-note', el).textContent = `${s.note} · seed investment target ${money(s.target)}`;
         $('#opt-list', el).innerHTML = s.items.map((x, i) => `<button type="button" class="opt ${i === ix ? 'on' : ''}" data-i="${i}"><i>Option ${i + 1}</i><b>${money(x[0])}</b><span>for ${x[1]}%</span></button>`).join('');
         $('#opt-dn', el).innerHTML = donut({ data: [{ name: 'Your stake', value: it[1], color: COL.gold }, { name: 'Everyone else', value: 100 - it[1], color: '#2f3a33' }], size: 250, thick: 36, center: it[1] + '%', sub: 'ownership', fmt: v => v + '%' });
-        $('#opt-detail', el).innerHTML = `<dl><dt>Investment</dt><dd>${money(it[0])}</dd><dt>Post-money valuation cap</dt><dd>${money(Math.round(it[0] / it[1] * 100))}</dd><dt>Modeled stake value, IPO phase</dt><dd>${money(Math.round(ROI.value[5] * it[1] / 100))}</dd></dl>`;
+        $('#opt-detail', el).innerHTML = `<dl><dt>Investment</dt><dd>${money(it[0])}</dd></dl>`;
         const dn = $('#opt-dn', el); dn.classList.remove('re'); void dn.offsetWidth; dn.classList.add('re');
       };
       el.addEventListener('click', e => { const o = e.target.closest('.opt'); if (o) { ix = +o.dataset.i; draw(); } });
@@ -336,7 +343,7 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
   const sOpt = D.options[stageNames[0]], MSG = {
     opt: 'THANK YOU FOR INVESTING. Someone from Tolpods will reach out to you via email with the SAFE Contract.',
     other: 'Thank you for your interest. Someone from Tolpods will reach out to you soon.',
-    next: 'Thank you for your interest. Please feel free to give us feedback here. We will reach out to you in our next investment stage.',
+    next: 'Someone from Tolpods will be in touch in the next phase.',
     no: 'Thank you for your time. Please feel free to give us feedback here. We will remove you from our list of potential investors.' };
   const CH = [...sOpt.items.map((x, i) => ({ key: 'opt' + (i + 1), kind: 'opt', label: `Option ${i + 1}`, amount: x[0], pct: x[1] })),
     { key: 'other', kind: 'other', label: 'Investing: other' }, { key: 'next', kind: 'next', label: 'Contact me in the next stage' }, { key: 'no', kind: 'no', label: 'Not interested' }];
@@ -361,7 +368,7 @@ function slidesFor({ me, settings, productHref, onHelp, onTrack, ...opts }) {
         const b = e.target.closest('.ch'); if (b) { const ch = CH.find(c => c.key === b.dataset.k); $$('.ch', box).forEach(x => x.classList.toggle('on', x === b)); done.hidden = true;
           const fb = ch.kind !== 'opt'; conf.hidden = false;
           conf.innerHTML = `<div class="ch-c"><h4>${ch.kind === 'opt' ? `Confirm: ${esc(ch.label)}, ${money(ch.amount)} for ${ch.pct}%` : `Confirm: ${esc(ch.label)}`}</h4>
-            <label for="ch-fb">${ch.kind === 'other' ? 'Tell us what you have in mind (amount, timing)' : fb ? 'Feedback (optional)' : 'Anything you would like us to know (optional)'}</label><textarea id="ch-fb" class="inp" rows="2" maxlength="800"></textarea>
+            <label for="ch-fb">${ch.kind === 'other' ? 'Tell us what you have in mind' : fb ? 'Feedback (optional)' : 'Anything you would like us to know (optional)'}</label><textarea id="ch-fb" class="inp" rows="2" maxlength="800"></textarea>
             <div class="ch-act"><button type="button" class="btn gold" data-confirm="${ch.key}">Confirm my selection</button><span class="fine light" id="ch-err" role="alert"></span></div></div>`;
           conf.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
         const cb = e.target.closest('[data-confirm]'); if (cb) { const ch = CH.find(c => c.key === cb.dataset.confirm); cb.disabled = true; const fb = $('#ch-fb', el).value.trim();

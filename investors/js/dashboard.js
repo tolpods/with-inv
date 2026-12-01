@@ -19,14 +19,14 @@ function gate() {
 }
 const name = r => r.me?.profile?.legalName || r.invite.name;
 function csv(rows) {
-  const cols = ['Name', 'Email', 'Invite code', 'Status', 'Type', 'Phone', 'Address', 'Address check', 'NDA signed', 'SAFE signed', 'Stage', 'SAFE version', 'Amount', 'Valuation cap', 'SAFE status', 'Sections viewed', 'Selection', 'Selection note'];
+  const cols = ['Name', 'Email', 'Invite code', 'Status', 'Type', 'Phone', 'Address', 'Address check', 'NDA signed', 'SAFE signed', 'Stage', 'SAFE version', 'Amount', 'Valuation cap', 'SAFE status', 'Sections viewed', 'Selection', 'Selection note', 'Survey'];
   const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lines = rows.map(r => { const p = r.me?.profile || {}, s = r.me?.safe; return [name(r), r.invite.email, r.invite.code, API.STATUS[r.status], p.type || '', p.phone || '', r.me ? addrLine(p) : '', p.addrStatus || '', r.me?.nda ? new Date(r.me.nda.at).toISOString() : '', s ? new Date(s.at).toISOString() : '', s?.stage || '', s ? SAFE_VERSIONS[s.version].label : '', s?.amount || '', s?.version === 'cap' ? s.terms.cap : '', s?.status || '', r.viewedCount + '/' + API.SECTIONS.length].map(esc).join(','); });
   return 'data:text/csv;charset=utf-8,' + encodeURIComponent([cols.map(esc).join(','), ...lines].join('\n'));
 }
 
 function investorsView(d) {
-  const rows = d.rows, count = s => rows.filter(r => s(r)).length, order = ['invited', 'signedin', 'details', 'nda', 'reviewing', 'chosen', 'safe', r.me?.choice?.label || '', r.me?.choice?.feedback || ''];
+  const rows = d.rows, count = s => rows.filter(r => s(r)).length, order = ['invited', 'signedin', 'details', 'nda', 'reviewing', 'chosen', 'safe', r.me?.choice?.label || '', r.me?.choice?.feedback || '', r.me?.survey ? Object.values(r.me.survey.answers).join(' | ') : ''];
   const atLeast = k => rows.filter(r => r.status !== 'revoked' && order.indexOf(r.status) >= order.indexOf(k)).length;
   const kpis = [['Invited', rows.filter(r => r.status !== 'revoked').length, 'active invitations'], ['NDA signed', atLeast('nda'), 'investors past the NDA'], ['Selections made', atLeast('chosen'), 'investors who chose an option'], ['Committed', money(d.committed), 'total SAFE amount'], ['Open questions', d.tickets.filter(t => t.status === 'open').length, 'support messages']];
   const funnel = [['Invited', 'invited'], ['Signed in', 'signedin'], ['Details', 'details'], ['NDA signed', 'nda'], ['Reviewing', 'reviewing'], ['Selection made', 'chosen']];
@@ -59,6 +59,7 @@ function drawer() {
     h('div', { class: 'acts' }, m?.nda ? h('button', { class: 'btn ghost sm', onclick: () => download(m.nda.id + '.pdf', m.nda.pdf) }, '⬇ Signed NDA (PDF) · ' + fmtDate(m.nda.at)) : h('span', { class: 'fine' }, 'NDA not signed yet'), m?.safe ? h('button', { class: 'btn ghost sm', onclick: () => download(m.safe.id + '.pdf', m.safe.pdf) }, '⬇ SAFE · ' + money(m.safe.amount)) : null),
     m?.nda ? h('p', { class: 'fine', style: 'margin-top:8px' }, 'NDA hash: ', h('span', { class: 'mono' }, m.nda.hash.slice(0, 20) + '…')) : null,
     m?.choice ? [h('h4', {}, 'Investment selection'), kv([['Selection', h('b', {}, m.choice.label)], ['Note', m.choice.feedback || '-'], ['Selected', fmtDate(m.choice.at)]])] : null,
+    m?.survey ? [h('h4', {}, 'Survey'), kv(API.SURVEY_Q.filter(q => m.survey.answers[q.k]).map(q => [q.label, m.survey.answers[q.k]]))] : null,
     m?.safe ? [h('h4', {}, 'SAFE'), kv([['Amount', h('b', {}, money(m.safe.amount))], ['Stage', m.safe.stage], ['Version', SAFE_VERSIONS[m.safe.version].label], m.safe.version === 'cap' ? ['Valuation cap', money(m.safe.terms.cap) + ' (≈' + m.safe.terms.pct + '%)'] : null, ['Signed', fmtDate(m.safe.at)], ['Status', h('select', { class: 'inp', style: 'padding:6px 10px', onchange: e => { API.setSafeStatus(m.email, e.target.value); toast('SAFE status updated'); render(); drawer(); } }, ...Object.entries(SAFE_ST).map(([k, v]) => h('option', { value: k, selected: m.safe.status === k }, v[0])))]])] : null,
     m ? [h('h4', {}, `Presentation progress (${r.viewedCount}/${API.SECTIONS.length})`), h('div', { class: 'secs' }, API.SECTIONS.map(s => h('span', { class: m.viewed?.[s] ? 'on' : '' }, s))), Object.keys(m.clicks || {}).length ? h('p', { class: 'fine', style: 'margin-top:8px' }, 'Clicks: ' + Object.entries(m.clicks).map(([k, v]) => `${k} ×${v}`).join(', ')) : null] : null,
     tick.length ? [h('h4', {}, 'Questions'), ...tick.map(t => h('div', { class: 'tick' }, h('div', { class: 'meta' }, fmtDate(t.createdAt) + ' · ' + t.status), t.message))] : null,

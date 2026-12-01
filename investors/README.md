@@ -69,3 +69,10 @@ New cover image (`assets/cover-airport.jpg`), boxed slide 7 with a clean $7.08 t
 
 ### v25
 Tour video replaced (voiceover, 24 fps; the zip carries the 720p 20 MB build as `assets/tolpods-tour.mp4`, which fits GitHub's 25 MB web-upload limit; the 1080p version is in /video). Slide text updated to "A 3-minute tour". Video sources: `video/` (narration.json, tour-steps.js, render_tour.py, mix_voice.py).
+
+## v26 (Dec 1 changes)
+- Numbers updated from `20261129_KJF_Updated_Cashflow_for_Yashwanth.xlsx`: monthly expenditure, profit, projected gross profits, net capital, potential dividends (`js/deckdata.js`). Expense decrease is 1% per phase.
+- "IPO phase" is now "Phase V: IPO" everywhere; slide 17 funding column is "Phase IV and V". "Cash flow" is now "Cashflow".
+- Slides 11, 13, 17 appear all at once; slide 14 negatives in red; slide 16 row styles swapped, loan-servicing note removed; slide 18 valuation-cap rows removed.
+- Slide 20: new "next phase" message, readable text boxes. Portal: optional short survey (`API.recordSurvey`, shown in admin drawer and CSV).
+- Slide 2: voiceover captions On/Off toggle (stored in localStorage `tp_captions`; body class `caps-on`; event `tp-captions`). Wire the voiceover captions to this when the audio arrives.
