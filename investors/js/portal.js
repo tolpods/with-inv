@@ -303,7 +303,9 @@ function render() {
   if (v !== 'deck') { deckCtl?.destroy(); deckCtl = null; if (view) window.scrollTo({ top: 0 }); }
   // voiceover for the pages outside the presentation (the presentation plays its own slide tracks)
   voice.float(v !== 'deck');
-  if (v !== 'deck' && v !== lastVoiceView) voice.play({ details: 'details', nda: 'nda', invest: 'portal' }[v]);
+  // the "thank you for your interest / SAFE contract" track is only for people who chose to invest (an option or OTHER); "Contact me in the next stage" and "Not interested" stay silent
+  const portalVoice = me.choice && ['opt', 'other'].includes(me.choice.kind) ? 'portal' : null;
+  if (v !== 'deck' && v !== lastVoiceView) voice.play({ details: 'details', nda: 'nda', invest: portalVoice }[v]);
   lastVoiceView = v;
   document.title = 'Tolpods Investors';
 }
